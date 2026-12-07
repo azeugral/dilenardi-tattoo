@@ -2,59 +2,82 @@
   var d = document, WA = '5519997925400';
   var reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- hero: da pele à obra inteira, com a ficha de museu ----------
-     Cada obra abre num close (o rosto da peça) e afasta até inteira em ~1,3 s.
-     Ciclo de 5 s. Só transform/opacity. */
+  /* ---------- hero v3: o baralho do studio ----------
+     As cartas saem empilhadas com o verso SD, abrem em leque e viram do centro
+     para as pontas (tudo em ~1,6 s). A cada 5 s o leque gira e a próxima peça
+     sobe para o meio. Toque numa carta traz ela para o meio. Só transform/opacity. */
   var hero = d.getElementById('inicio');
   var OBRAS_H = [{"n": "tigre", "f": [0.5, 0.42], "z": 2.8, "alt": "Tigre entre flores na coxa, preto e cinza", "ref": ["Tigre entre flores", "Coxa, quase 5 horas na primeira sessão"], "pele": ["Feminina ousada", "Preto e cinza"]}, {"n": "justica", "f": [0.52, 0.38], "z": 2.8, "alt": "Deusa da justiça com balança no braço", "ref": ["And Justice for All", "Deusa da justiça no braço"], "pele": ["Masculina", "Traço e sombra"]}, {"n": "floral", "f": [0.5, 0.45], "z": 2.8, "alt": "Floral com lírios e borboleta no braço, fine line", "ref": ["Lírios e borboleta", "Braço inteiro"], "pele": ["Feminina delicada", "Fine line"]}, {"n": "palhaca", "f": [0.45, 0.3], "z": 2.8, "alt": "Palhaça e máscaras de teatro na panturrilha, cicatrizada", "ref": ["Palhaça e máscaras", "Panturrilha, já cicatrizada"], "pele": ["Feminina ousada", "Preto e cinza"]}, {"n": "mente", "f": [0.5, 0.5], "z": 2.6, "alt": "Lettering A mente é fértil, pra sonhar não tem limite, no braço", "ref": ["“A mente é fértil”", "Pra sonhar não tem limite"], "pele": ["Masculina", "Lettering"]}, {"n": "querubim", "f": [0.5, 0.6], "z": 2.8, "alt": "Querubim e pomba no antebraço, preto e cinza", "ref": ["Querubim e pomba", "Antebraço, várias horas"], "pele": ["Masculina", "Preto e cinza"]}, {"n": "lirios", "f": [0.45, 0.32], "z": 2.6, "alt": "Lírios em fine line no antebraço", "ref": ["Lírios", "Antebraço"], "pele": ["Feminina delicada", "Fine line"]}];
-  var CICLO = 5000, ZOOM = 1300, EASE = 'cubic-bezier(.2,.75,.1,1)';
-  var jan = d.getElementById('qJanela'), fR = d.getElementById('fichaRef'), fP = d.getElementById('fichaPele');
-  OBRAS_H.forEach(function (o, i) { var im = new Image(); if (!i) im.src = 'img/h/' + o.n + '.webp'; o.im = im; });
-  /* o resto das imagens só depois da entrada (~1,6 s) ou no primeiro gesto */
-  var soltou = false;
-  function soltar() {
-    if (soltou) return; soltou = true;
-    OBRAS_H.forEach(function (o) { if (!o.im.src) o.im.src = 'img/h/' + o.n + '.webp'; });
-    d.querySelectorAll('img[data-src]').forEach(function (im) { im.src = im.dataset.src; im.removeAttribute('data-src'); });
+  var CICLO = 5000, N = OBRAS_H.length, MEIO = Math.floor(N / 2);
+  var leque = d.getElementById('leque'), fR = d.getElementById('fichaRef'), fP = d.getElementById('fichaPele');
+  var cartas = [].slice.call(leque.querySelectorAll('.carta'));
+  var celular = matchMedia('(max-width:900px)');
+  var atual = 0, slots = [];
+  function rel(i) { return ((i - atual + N + MEIO) % N) - MEIO; }
+  function pos(c, r, junto) {
+    var a = Math.abs(r), sp = 'var(--sp)';
+    var x = 'calc(var(--cw) * ' + sp + ' * ' + r + ')';
+    var y = 'calc(var(--cw) * ' + (r === 0 ? -0.1 : (a * a * 0.035)).toFixed(3) + ')';
+    var s = r === 0 ? (celular.matches ? 1.22 : 1.16) : (1 - a * 0.035);
+    if (junto) { x = '0px'; y = '0px'; s = 1; }
+    c.style.transform = 'translate(' + x + ',' + y + ') rotate(' + (junto ? (r * 1.2) : (r * 5.5)) + 'deg) scale(' + s.toFixed(3) + ')';
+    c.style.zIndex = 20 - a;
+    c.classList.toggle('meio', r === 0);
+    c.classList.toggle('fora', a > 2);
+    c.setAttribute('aria-current', r === 0 ? 'true' : 'false');
   }
-  setTimeout(soltar, 1700);
-  ['scroll', 'touchstart', 'pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, soltar, { once: true, passive: true }); });
   function ficha(el, v) {
     el.classList.add('troca');
     setTimeout(function () { el.querySelector('.f-t').textContent = v[0]; el.querySelector('.f-s').textContent = v[1]; el.classList.remove('troca'); }, 300);
   }
-  function abrir(i, primeira) {
-    var o = OBRAS_H[i], im = jan.querySelector('img:last-child');
-    if (!primeira) {
-      im = d.createElement('img'); im.src = o.im.src; im.alt = o.alt; im.width = 1200; im.height = 1500;
-      jan.appendChild(im);
-      var velhas = [].slice.call(jan.querySelectorAll('img')).slice(0, -1);
-      setTimeout(function () { velhas.forEach(function (v) { v.remove(); }); }, 450);
-      ficha(fR, o.ref); ficha(fP, o.pele);
-    }
-    im.style.transformOrigin = (o.f[0] * 100) + '% ' + (o.f[1] * 100) + '%';
-    var atraso = primeira ? 520 : 0;
-    im.animate([{ transform: 'scale(' + o.z + ')', opacity: 0 }, { opacity: 1, offset: .16 }, { transform: 'scale(1)', opacity: 1 }],
-      { duration: ZOOM, delay: atraso, easing: EASE, fill: 'both' });
-    im.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }], { duration: CICLO - ZOOM, delay: ZOOM + atraso, easing: 'linear', fill: 'forwards' });
-  }
-  if (!reduz) {
-    var atual = 0, vis = true;
-    new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(jan);
-    abrir(0, true);
-    setInterval(function () { if (!vis || d.hidden) return; atual = (atual + 1) % OBRAS_H.length; abrir(atual); }, CICLO);
-  }
-  requestAnimationFrame(function () { setTimeout(function () { hero.classList.add('pronto'); }, 30); });
-  /* paralaxe leve do monograma e da janela (só desktop com mouse) */
-  if (!reduz && matchMedia('(hover:hover) and (pointer:fine) and (min-width:901px)').matches) {
-    var cena = d.getElementById('cena'), pend = false, mx = 0, my = 0;
-    hero.addEventListener('pointermove', function (e) {
-      mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1;
-      if (pend) return; pend = true;
-      requestAnimationFrame(function () { pend = false; cena.style.setProperty('--px', mx.toFixed(3)); cena.style.setProperty('--py', my.toFixed(3)); });
+  function arrumar() {
+    cartas.forEach(function (c, i) {
+      var r = rel(i), antes = slots[i];
+      if (antes !== undefined && Math.abs(r - antes) > 1) {
+        /* a carta da ponta dá a volta por trás: some, troca de lado e reaparece */
+        c.classList.add('salta'); c.style.opacity = 0;
+        setTimeout(function () { pos(c, r); setTimeout(function () { c.classList.remove('salta'); c.style.opacity = ''; }, 40); }, 290);
+      } else pos(c, r);
+      slots[i] = r;
     });
-    hero.addEventListener('pointerleave', function () { cena.style.setProperty('--px', 0); cena.style.setProperty('--py', 0); });
   }
+  function ir(i) {
+    if (i === atual) return;
+    atual = (i + N) % N; arrumar();
+    ficha(fR, OBRAS_H[atual].ref); ficha(fP, OBRAS_H[atual].pele);
+  }
+  var soltou = false;
+  function soltar() {
+    if (soltou) return; soltou = true;
+    d.querySelectorAll('img[data-src]').forEach(function (im) { im.src = im.dataset.src; im.removeAttribute('data-src'); });
+  }
+  setTimeout(soltar, 1700);
+  ['scroll', 'touchstart', 'pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, soltar, { once: true, passive: true }); });
+
+  /* entrada: pilha → leque → viradas do meio para as pontas */
+  cartas.forEach(function (c, i) { pos(c, rel(i), !reduz); slots[i] = rel(i); });
+  requestAnimationFrame(function () { setTimeout(function () { hero.classList.add('pronto'); }, 30); });
+  setTimeout(function () { arrumar(); }, reduz ? 0 : 160);
+  /* as fotos são decodificadas antes de virar (sem engasgo no celular) */
+  var t0 = performance.now();
+  cartas.forEach(function (c, i) {
+    var im = c.querySelector('img'), dec = im.decode ? im.decode().catch(function () {}) : Promise.resolve();
+    var limite = new Promise(function (ok) { setTimeout(ok, 1400); });
+    Promise.race([dec, limite]).then(function () {
+      var falta = (reduz ? 0 : 640 + Math.abs(rel(i)) * 110) - (performance.now() - t0);
+      setTimeout(function () { c.classList.add('vira'); }, Math.max(0, falta));
+    });
+  });
+  celular.addEventListener('change', arrumar);
+
+  var relogio, vis = true;
+  function tocar() { clearInterval(relogio); if (reduz) return; relogio = setInterval(function () { if (!vis || d.hidden) return; ir(atual + 1); }, CICLO); }
+  new IntersectionObserver(function (e) { vis = e[0].isIntersecting; }).observe(leque);
+  cartas.forEach(function (c, i) {
+    c.addEventListener('click', function () { ir(i); tocar(); });
+    c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(i); tocar(); } });
+  });
+  tocar();
 
   /* ---------- topo e gaveta ---------- */
   var topo = d.getElementById('topo'), gav = d.getElementById('gaveta'), burger = d.getElementById('burger');
