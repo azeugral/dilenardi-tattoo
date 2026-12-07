@@ -367,11 +367,14 @@ body::after{opacity:.05}
   .h-chapeu{font-size:11px;gap:6px 10px}
   .h-chapeu span+span::before{margin-right:10px}
   .h-nome{font-size:clamp(30px,9.2vw,72px)}
-  .h-mesa{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"lq lq" "f1 f2" "fr fr" "bt bt";gap:14px;width:min(100%,520px);margin-top:4px}
+  .h-mesa{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"lq lq" "f1 f2" "fr fr" "bt bt";gap:14px;width:min(100%,520px);margin-top:4px;align-items:start}
   .h-lado,.hero.pronto .h-lado{display:contents}
   .leque{--cw:min(38vw,calc((100svh - 450px)/2.2),230px);--sp:.38;grid-area:lq;width:100%;height:calc(var(--cw)*2.2)}
   #fichaRef{grid-area:f1}#fichaPele{grid-area:f2}
-  .h-ficha{width:100%;padding-top:12px;text-align:left}
+  .h-ficha{width:100%;min-height:98px;padding-top:12px;text-align:center}
+  .h-ficha dt{margin-bottom:8px}
+  .h-ficha .f-t{font-size:clamp(15px,4.6vw,19px);line-height:1.15;text-wrap:balance}
+  .h-ficha .f-s{margin-top:4px;line-height:1.35}
   .h-frase{grid-area:fr;text-align:center;justify-self:center;font-size:15px;max-width:32ch}
   .h-lado-d .bts{grid-area:bt;flex-direction:row;width:100%;gap:10px}
   .hero .bts .bt{flex:1 1 0;padding:0 10px;font-size:14px;letter-spacing:.1em}
@@ -380,7 +383,7 @@ body::after{opacity:.05}
   .carta.fora{opacity:0;pointer-events:none}
 }
 @keyframes hSobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@media (max-width:640px){.h-ficha .f-t{font-size:18px}.h-ficha .f-s{font-size:12.5px}}
+@media (max-width:640px){.h-ficha .f-s{font-size:12.5px}}
 @media (max-height:520px) and (orientation:landscape){
   .hero{padding:72px var(--g) 16px;justify-content:center}
   .h-chapeu,.h-frase{display:none}
