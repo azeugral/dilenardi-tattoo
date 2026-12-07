@@ -9,7 +9,16 @@
   var OBRAS_H = [{"n": "tigre", "f": [0.5, 0.42], "z": 2.8, "alt": "Tigre entre flores na coxa, preto e cinza", "ref": ["Tigre entre flores", "Coxa, quase 5 horas na primeira sessão"], "pele": ["Feminina ousada", "Preto e cinza"]}, {"n": "justica", "f": [0.52, 0.38], "z": 2.8, "alt": "Deusa da justiça com balança no braço", "ref": ["And Justice for All", "Deusa da justiça no braço"], "pele": ["Masculina", "Traço e sombra"]}, {"n": "floral", "f": [0.5, 0.45], "z": 2.8, "alt": "Floral com lírios e borboleta no braço, fine line", "ref": ["Lírios e borboleta", "Braço inteiro"], "pele": ["Feminina delicada", "Fine line"]}, {"n": "palhaca", "f": [0.45, 0.3], "z": 2.8, "alt": "Palhaça e máscaras de teatro na panturrilha, cicatrizada", "ref": ["Palhaça e máscaras", "Panturrilha, já cicatrizada"], "pele": ["Feminina ousada", "Preto e cinza"]}, {"n": "mente", "f": [0.5, 0.5], "z": 2.6, "alt": "Lettering A mente é fértil, pra sonhar não tem limite, no braço", "ref": ["“A mente é fértil”", "Pra sonhar não tem limite"], "pele": ["Masculina", "Lettering"]}, {"n": "querubim", "f": [0.5, 0.6], "z": 2.8, "alt": "Querubim e pomba no antebraço, preto e cinza", "ref": ["Querubim e pomba", "Antebraço, várias horas"], "pele": ["Masculina", "Preto e cinza"]}, {"n": "lirios", "f": [0.45, 0.32], "z": 2.6, "alt": "Lírios em fine line no antebraço", "ref": ["Lírios", "Antebraço"], "pele": ["Feminina delicada", "Fine line"]}];
   var CICLO = 5000, ZOOM = 1300, EASE = 'cubic-bezier(.2,.75,.1,1)';
   var jan = d.getElementById('qJanela'), fR = d.getElementById('fichaRef'), fP = d.getElementById('fichaPele');
-  OBRAS_H.forEach(function (o) { var im = new Image(); im.src = 'img/h/' + o.n + '.webp'; o.im = im; });
+  OBRAS_H.forEach(function (o, i) { var im = new Image(); if (!i) im.src = 'img/h/' + o.n + '.webp'; o.im = im; });
+  /* o resto das imagens só depois da entrada (~1,6 s) ou no primeiro gesto */
+  var soltou = false;
+  function soltar() {
+    if (soltou) return; soltou = true;
+    OBRAS_H.forEach(function (o) { if (!o.im.src) o.im.src = 'img/h/' + o.n + '.webp'; });
+    d.querySelectorAll('img[data-src]').forEach(function (im) { im.src = im.dataset.src; im.removeAttribute('data-src'); });
+  }
+  setTimeout(soltar, 1700);
+  ['scroll', 'touchstart', 'pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, soltar, { once: true, passive: true }); });
   function ficha(el, v) {
     el.classList.add('troca');
     setTimeout(function () { el.querySelector('.f-t').textContent = v[0]; el.querySelector('.f-s').textContent = v[1]; el.classList.remove('troca'); }, 300);
@@ -24,9 +33,10 @@
       ficha(fR, o.ref); ficha(fP, o.pele);
     }
     im.style.transformOrigin = (o.f[0] * 100) + '% ' + (o.f[1] * 100) + '%';
+    var atraso = primeira ? 520 : 0;
     im.animate([{ transform: 'scale(' + o.z + ')', opacity: 0 }, { opacity: 1, offset: .16 }, { transform: 'scale(1)', opacity: 1 }],
-      { duration: ZOOM, easing: EASE, fill: 'both' });
-    im.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }], { duration: CICLO - ZOOM, delay: ZOOM, easing: 'linear', fill: 'forwards' });
+      { duration: ZOOM, delay: atraso, easing: EASE, fill: 'both' });
+    im.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }], { duration: CICLO - ZOOM, delay: ZOOM + atraso, easing: 'linear', fill: 'forwards' });
   }
   if (!reduz) {
     var atual = 0, vis = true;
@@ -35,6 +45,16 @@
     setInterval(function () { if (!vis || d.hidden) return; atual = (atual + 1) % OBRAS_H.length; abrir(atual); }, CICLO);
   }
   requestAnimationFrame(function () { setTimeout(function () { hero.classList.add('pronto'); }, 30); });
+  /* paralaxe leve do monograma e da janela (só desktop com mouse) */
+  if (!reduz && matchMedia('(hover:hover) and (pointer:fine) and (min-width:901px)').matches) {
+    var cena = d.getElementById('cena'), pend = false, mx = 0, my = 0;
+    hero.addEventListener('pointermove', function (e) {
+      mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1;
+      if (pend) return; pend = true;
+      requestAnimationFrame(function () { pend = false; cena.style.setProperty('--px', mx.toFixed(3)); cena.style.setProperty('--py', my.toFixed(3)); });
+    });
+    hero.addEventListener('pointerleave', function () { cena.style.setProperty('--px', 0); cena.style.setProperty('--py', 0); });
+  }
 
   /* ---------- topo e gaveta ---------- */
   var topo = d.getElementById('topo'), gav = d.getElementById('gaveta'), burger = d.getElementById('burger');
@@ -56,7 +76,7 @@
   OBRAS.forEach(function (p, i) {
     var f = d.createElement('figure'); f.className = 'item'; f.tabIndex = 0; f.dataset.i = i;
     f.setAttribute('role', 'button'); f.setAttribute('aria-label', 'Ampliar: ' + p.t);
-    f.innerHTML = '<div class="fr"><img src="img/p/' + p.c + '.webp" alt="' + p.t + ', tatuagem de Alexandre Dilenardi" width="720" height="900"></div>';
+    f.innerHTML = '<div class="fr"><img ' + (soltou ? 'src' : 'data-src') + '="img/p/' + p.c + '.webp" alt="' + p.t + ', tatuagem de Alexandre Dilenardi" width="720" height="900"></div>';
     grade.appendChild(f);
   });
   var itens = [].slice.call(grade.children);
